@@ -111,14 +111,12 @@ New to this? Follow the **[Step-by-Step Guide](docs/STEP_BY_STEP_GUIDE.md)**, wh
 ├── collections/   ecommerce-inventory-access-control.postman_collection.json
 ├── environments/  reqres.template (live) · mock (local)
 ├── data/          products.csv (data-driven rows)
-├── scripts/       run-tests.js (cross-platform Newman runner) · mutation-check.js
 ├── screenshots/
 │         ├──postman-collection.png
 │         ├──postman-runner.png
 │         ├──newman-cli.png
 │         ├──-htmlextra-report.png
 │         ├──github-actions.png
-├── mock/          reqres-mock-server.js (contract mock + fault injection)
 ├── docs/          Test Workbook.xlxs
 ├── reports/       generated HTML + JUnit
 └── .github/workflows/api-tests.yml
