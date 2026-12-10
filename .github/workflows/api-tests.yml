@@ -1,0 +1,65 @@
+name: API Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "0 3 * * *"        # daily 03:00 UTC (09:00 Dhaka) live regression
+  workflow_dispatch:            # "Run workflow" button in the Actions tab
+
+jobs:
+  contract-mock:
+    name: Contract tests (local mock) + fault injection
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Run suite against contract mock
+        run: npm run test:mock
+      - name: Verify suite catches planted bugs
+        run: npm run test:mutation
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mock-reports
+          path: reports/
+
+  live:
+    name: Live regression (reqres.in)
+    # Live runs only on schedule / manual trigger to protect the 250 req/day free quota
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    needs: contract-mock
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      checks: write
+    env:
+      REQRES_MANAGE_KEY: ${{ secrets.REQRES_MANAGE_KEY }}
+      REQRES_PUBLIC_KEY: ${{ secrets.REQRES_PUBLIC_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Run full suite against reqres.in
+        run: npm test
+      - name: Publish JUnit results
+        if: always()
+        uses: mikepenz/action-junit-report@v4
+        with:
+          report_paths: reports/*-junit.xml
+          check_name: Live API test results
+      - name: Upload HTML report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-report
+          path: reports/
